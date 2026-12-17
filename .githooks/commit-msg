@@ -1,0 +1,19 @@
+#!/bin/sh
+# Enforce "<type>(scope): subject" (<=72 chars) and a "why" body for feat/fix/refactor/perf.
+msg_file="$1"
+subject=$(grep -v '^#' "$msg_file" | sed -n '1p')
+case "$subject" in Merge*|Revert*|fixup!*|squash!*) exit 0 ;; esac
+
+types='feat|fix|refactor|perf|test|docs|chore|build|ci|style'
+if ! printf '%s' "$subject" | grep -Eq "^($types)(\([a-z0-9._/-]+\))?!?: .+"; then
+  echo "commit-msg: subject must look like 'feat(scope): add X' (types: ${types})" >&2; exit 1
+fi
+if [ ${#subject} -gt 72 ]; then
+  echo "commit-msg: subject is ${#subject} chars; keep it <= 72" >&2; exit 1
+fi
+if printf '%s' "$subject" | grep -Eq '^(feat|fix|refactor|perf)'; then
+  body=$(grep -v '^#' "$msg_file" | sed '1,2d' | grep -c '[^[:space:]]')
+  if [ "$body" -eq 0 ]; then
+    echo "commit-msg: add a body (after a blank line) saying WHY this change is needed" >&2; exit 1
+  fi
+fi

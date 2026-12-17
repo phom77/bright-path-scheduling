@@ -1,0 +1,8 @@
+#!/bin/sh
+# Every commit must pass the project's checks (lint + tests). Reviewers may check out any commit.
+if [ -z "$(git diff --cached --name-only)" ]; then exit 0; fi
+echo "pre-commit: make check"
+if ! make --no-print-directory check; then
+  echo "pre-commit: checks failed. Fix them; don't use --no-verify." >&2
+  exit 1
+fi
