@@ -17,3 +17,5 @@ obj/
 # Local context only, never commit: assessment brief and personal Claude defaults
 FDE Test/
 user-level/
+frontend/dist/
+*.tsbuildinfo

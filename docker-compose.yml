@@ -53,5 +53,14 @@ services:
     depends_on:
       db-test: { condition: service_healthy }
 
+  node:
+    image: node:24-alpine
+    profiles: [dev]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /src/frontend
+    volumes: [".:/src:z"]
+    environment:
+      HOME: /tmp/home
+
 volumes:
   db-data:
