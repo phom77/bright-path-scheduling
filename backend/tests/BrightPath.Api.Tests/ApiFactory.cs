@@ -11,5 +11,6 @@ public class ApiFactory : WebApplicationFactory<Program>
         var testDb = Environment.GetEnvironmentVariable("ConnectionStrings__TestDb")
             ?? throw new InvalidOperationException("ConnectionStrings__TestDb is not set; run tests with `make test`.");
         builder.UseSetting("ConnectionStrings:Db", testDb);
+        builder.UseSetting("Seed:Path", Environment.GetEnvironmentVariable("Seed__Path") ?? "/src/data/seed");
     }
 }

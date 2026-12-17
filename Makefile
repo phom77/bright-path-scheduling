@@ -1,5 +1,5 @@
 # One entry point for humans, CI, git hooks and Claude. Everything runs in Docker; no local .NET needed.
-.PHONY: setup lint test check run down
+.PHONY: setup lint test check run seed down
 
 COMPOSE := HOST_UID=$(shell id -u) HOST_GID=$(shell id -g) docker compose
 SDK     := $(COMPOSE) run --rm sdk
@@ -19,6 +19,9 @@ check: lint test  ## what pre-commit and CI run
 
 run:              ## start db + api on http://localhost:8080
 	$(COMPOSE) up --build
+
+seed:             ## reset the database and reload the export, printing the report
+	$(COMPOSE) run --rm --build api seed
 
 down:             ## stop everything, including the dev services
 	$(COMPOSE) --profile dev down

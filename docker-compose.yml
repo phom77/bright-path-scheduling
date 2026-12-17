@@ -25,6 +25,8 @@ services:
       dockerfile: backend/Dockerfile
     environment:
       ConnectionStrings__Db: Host=db;Database=brightpath;Username=brightpath;Password=brightpath
+      Seed__Path: /seed
+    volumes: ["./data/seed:/seed:ro,z"]
     ports: ["8080:8080"]
     depends_on:
       db: { condition: service_healthy }

@@ -78,7 +78,7 @@ Bookings are typed into a shared sheet that accepts anything and overwrites with
 
 ## Tasks (one commit each)
 - [x] T1 — `feat(db)`: schema with constraints and append-only trigger; `DatabaseInitializer` (apply, reset); test fixture that resets the database; tests for criteria 1–3. Turn off xUnit parallelization (shared database). Add R-STUDENT (owner's rule) to `docs/domain.md`. (files: `backend/src/BrightPath.Api/Database/*`, `backend/tests/**`, `docs/domain.md`)
-- [ ] T2 — `feat(seed)`: `SeedLoader` with the report; automatic seed at startup when empty; `seed` command-line mode; `make seed`; compose mount. Tests for criterion 4. (after T1; files: `backend/src/BrightPath.Api/Seed/*`, `Program.cs`, `docker-compose.yml`, `Makefile`, tests)
+- [x] T2 — `feat(seed)`: `SeedLoader` with the report; automatic seed at startup when empty; `seed` command-line mode; `make seed`; compose mount. Tests for criterion 4. (after T1; files: `backend/src/BrightPath.Api/Seed/*`, `Program.cs`, `docker-compose.yml`, `Makefile`, tests)
 - [ ] T3 — `feat(api)`: clock; `POST /bookings`, `GET /bookings?date=`, `GET /students`; rule checks and `409` mapping. Tests for criteria 5–8. (after T2; files: `backend/src/BrightPath.Api/Bookings/*`, `Program.cs`, tests)
 - [ ] T4 — `feat(api)`: `move`, `cancel`, `GET /bookings/{id}/changes`. Tests for criteria 9–10. (after T3; files: `backend/src/BrightPath.Api/Bookings/*`, tests)
 
