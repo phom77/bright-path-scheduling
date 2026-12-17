@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
-import { api, type Change, type Snapshot } from "./api";
-import { hhmm, longDate, dateOf } from "./format";
+import { getChanges } from "../../api/endpoints";
+import type { Change, Snapshot } from "../../api/types";
+import { hhmm, longDate, dateOf } from "../../shared/format";
 
 const slot = (s: Snapshot) => `${longDate(dateOf(s.startsAt))} ${hhmm(s.startsAt)}–${hhmm(s.endsAt)} ${s.roomId}`;
 
-export function History({ bookingId, onClose }: { bookingId: string; onClose: () => void }) {
+export function HistoryPanel({ bookingId, onClose }: { bookingId: string; onClose: () => void }) {
   const [changes, setChanges] = useState<Change[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api.changes(bookingId).then(setChanges).catch((e: Error) => setError(e.message));
+    getChanges(bookingId).then(setChanges).catch((e: Error) => setError(e.message));
   }, [bookingId]);
 
   return (

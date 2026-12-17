@@ -1,5 +1,5 @@
-import type { Booking } from "./api";
-import { hhmm, longDate, shiftDate } from "./format";
+import type { Booking } from "../../api/types";
+import { hhmm, longDate, shiftDate } from "../../shared/format";
 
 interface Props {
   date: string; bookings: Booking[]; rooms: string[]; now: string | null;

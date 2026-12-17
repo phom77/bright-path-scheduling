@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { api, type BookingResult, type Student, type Tutor } from "./api";
-import { ErrorBox } from "./Refusal";
-import { toIso } from "./format";
+import { createBooking } from "../../api/endpoints";
+import type { BookingResult, Student, Tutor } from "../../api/types";
+import { toIso } from "../../shared/format";
+import { ErrorBox } from "./RefusalBox";
 
 interface Props { students: Student[]; tutors: Tutor[]; rooms: string[]; date: string; onChanged: () => void }
 
@@ -22,7 +23,7 @@ export function BookingForm({ students, tutors, rooms, date, onChanged }: Props)
     setError(null);
     setDone(null);
     try {
-      const r = await api.book({
+      const r = await createBooking({
         studentId: studentId || students[0]?.id, tutorId: tutorId || tutors[0]?.id,
         roomId: roomId || rooms[0], startsAt: toIso(day ?? date, time), durationMin, actor,
         note: note || undefined,

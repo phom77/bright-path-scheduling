@@ -1,6 +1,6 @@
-import type { ImportIssue } from "./api";
+import type { ImportIssue } from "../../api/types";
 
-export function Issues({ issues }: { issues: ImportIssue[] }) {
+export function IssuesPanel({ issues }: { issues: ImportIssue[] }) {
   const blocking = issues.filter((i) => !i.loaded);
   const warnings = issues.filter((i) => i.loaded);
   if (issues.length === 0) return null;

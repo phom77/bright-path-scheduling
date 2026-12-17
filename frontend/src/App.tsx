@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, type Booking, type ImportIssue, type Student, type Tutor } from "./api";
-import { BookingForm } from "./BookingForm";
-import { CancelDialog, MoveDialog } from "./Dialogs";
-import { DayView } from "./DayView";
-import { History } from "./History";
-import { Issues } from "./Issues";
-import { dateOf, hhmm, longDate } from "./format";
+import { getBookings, getImportIssues, getNow, getRooms, getStudents, getTutors } from "./api/endpoints";
+import type { Booking, ImportIssue, Student, Tutor } from "./api/types";
+import { BookingForm } from "./features/booking/BookingForm";
+import { CancelDialog } from "./features/booking/CancelDialog";
+import { MoveDialog } from "./features/booking/MoveDialog";
+import { HistoryPanel } from "./features/history/HistoryPanel";
+import { IssuesPanel } from "./features/import-issues/IssuesPanel";
+import { DayView } from "./features/schedule/DayView";
+import { dateOf, hhmm, longDate } from "./shared/format";
 
 export default function App() {
   const [now, setNow] = useState<string | null>(null);
@@ -22,7 +24,7 @@ export default function App() {
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
-    Promise.all([api.now(), api.students(), api.tutors(), api.rooms(), api.issues()])
+    Promise.all([getNow(), getStudents(), getTutors(), getRooms(), getImportIssues()])
       .then(([n, s, t, r, i]) => {
         setNow(n.now); setStudents(s); setTutors(t); setRooms(r); setIssues(i);
       })
@@ -30,7 +32,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    api.bookings(date).then(setBookings).catch((e: Error) => setLoadError(e.message));
+    getBookings(date).then(setBookings).catch((e: Error) => setLoadError(e.message));
   }, [date, version]);
 
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
@@ -43,12 +45,12 @@ export default function App() {
       </header>
       <main>
         {loadError && <div className="box refusal">{loadError}</div>}
-        <Issues issues={issues} />
+        <IssuesPanel issues={issues} />
         <DayView
           date={date} bookings={bookings} rooms={rooms} now={now} onDate={setDate}
           onMove={setMoving} onCancel={setCancelling} onHistory={(b) => setHistoryId(b.id)}
         />
-        {historyId && <History key={historyId + version} bookingId={historyId} onClose={() => setHistoryId(null)} />}
+        {historyId && <HistoryPanel key={historyId + version} bookingId={historyId} onClose={() => setHistoryId(null)} />}
         <BookingForm students={students} tutors={tutors} rooms={rooms} date={date} onChanged={refresh} />
       </main>
       {moving && <MoveDialog booking={moving} rooms={rooms} onClose={() => setMoving(null)} onChanged={refresh} />}
