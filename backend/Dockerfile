@@ -8,6 +8,9 @@ RUN npm run build
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
+COPY backend/src/BrightPath.Domain/BrightPath.Domain.csproj backend/src/BrightPath.Domain/
+COPY backend/src/BrightPath.Application/BrightPath.Application.csproj backend/src/BrightPath.Application/
+COPY backend/src/BrightPath.Infrastructure/BrightPath.Infrastructure.csproj backend/src/BrightPath.Infrastructure/
 COPY backend/src/BrightPath.Api/BrightPath.Api.csproj backend/src/BrightPath.Api/
 RUN dotnet restore backend/src/BrightPath.Api/BrightPath.Api.csproj
 COPY backend/src/ backend/src/

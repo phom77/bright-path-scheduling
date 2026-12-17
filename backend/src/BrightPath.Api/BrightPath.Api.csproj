@@ -7,12 +7,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Dapper" Version="2.1.100" />
-    <PackageReference Include="Npgsql" Version="11.0.0" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Include="Database\schema.sql" />
+    <ProjectReference Include="..\BrightPath.Application\BrightPath.Application.csproj" />
+    <ProjectReference Include="..\BrightPath.Infrastructure\BrightPath.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

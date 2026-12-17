@@ -1,28 +1,19 @@
-using BrightPath.Api.Bookings;
-using BrightPath.Api.Clock;
-using BrightPath.Api.Database;
-using BrightPath.Api.Seed;
-using Npgsql;
+using BrightPath.Api.Endpoints;
+using BrightPath.Application.Bookings;
+using BrightPath.Application.Seed;
+using BrightPath.Infrastructure;
+using BrightPath.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("Db")
-    ?? throw new InvalidOperationException("ConnectionStrings:Db is not set.");
-builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
-builder.Services.AddSingleton<TimeProvider>(PinnedTimeProvider.FromConfiguration(builder.Configuration));
-builder.Services.AddSingleton<DatabaseInitializer>();
-builder.Services.AddSingleton<SeedLoader>();
+builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddSingleton<BookingService>();
+builder.Services.AddSingleton<SeedImporter>();
 
 var app = builder.Build();
 
-async Task<SeedReport> LoadSeedAsync()
-{
-    var seedPath = app.Configuration["Seed:Path"]
-        ?? throw new InvalidOperationException("Seed:Path is not set; it is required to load the export.");
-    return await app.Services.GetRequiredService<SeedLoader>()
-        .LoadAsync(seedPath, app.Services.GetRequiredService<TimeProvider>().GetUtcNow());
-}
+Task<SeedReport> LoadSeedAsync() =>
+    app.Services.GetRequiredService<SeedImporter>().LoadAsync(app.Services.GetRequiredService<TimeProvider>().GetUtcNow());
 
 if (args.Contains("seed"))
 {
@@ -40,16 +31,10 @@ if (await initializer.IsEmptyAsync())
     app.Logger.LogInformation("Seed loaded:\n{Report}", report.ToText());
 }
 
-app.MapGet("/health", async (NpgsqlDataSource db) =>
-{
-    await using var cmd = db.CreateCommand("SELECT 1");
-    await cmd.ExecuteScalarAsync();
-    return Results.Ok(new { status = "ok" });
-});
-
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
+app.MapHealthEndpoints();
 app.MapBookingEndpoints();
 app.MapLookupEndpoints();
 

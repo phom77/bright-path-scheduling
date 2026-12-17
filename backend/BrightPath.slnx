@@ -1,5 +1,8 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/BrightPath.Domain/BrightPath.Domain.csproj" />
+    <Project Path="src/BrightPath.Application/BrightPath.Application.csproj" />
+    <Project Path="src/BrightPath.Infrastructure/BrightPath.Infrastructure.csproj" />
     <Project Path="src/BrightPath.Api/BrightPath.Api.csproj" />
   </Folder>
   <Folder Name="/tests/">

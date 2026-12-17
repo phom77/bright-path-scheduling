@@ -10,8 +10,9 @@ Everything runs in Docker; there is no local .NET SDK. Use `make`, not `dotnet` 
 - `make down`: stop everything, including the dev services
 
 ## Stack & layout
-- C# / .NET 10 minimal API, Dapper + Npgsql, PostgreSQL 17, xUnit; Docker Compose
-- `backend/src/BrightPath.Api/`: the API · `backend/tests/BrightPath.Api.Tests/`: tests (in-process API against the `db-test` Postgres) · `data/seed/`: the export · `docs/plans/`: one plan per feature
+- C# / .NET 10 minimal API, Dapper + Npgsql, PostgreSQL 17, xUnit; React + Vite + TS; Docker Compose
+- Clean Architecture: `BrightPath.Domain` (pure rules) ← `BrightPath.Application` (use cases, ports) ← `BrightPath.Infrastructure` (Postgres, clock, CSV) ← `BrightPath.Api` (composition, endpoints). Never reference outward.
+- `backend/tests/BrightPath.Api.Tests/`: tests by layer/feature · `frontend/src/`: `api/`, `features/`, `shared/` · `data/seed/`: the export · `docs/schema.md`: schema diagram · `docs/plans/`: one plan per feature
 
 ## Project facts Claude must respect
 - "Now" is pinned to 2026-03-05 17:00 +07 via config (`Clock__Now`); never use the real clock (`DateTime.Now`, `NOW()`).
