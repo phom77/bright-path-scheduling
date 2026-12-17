@@ -2,7 +2,7 @@
 
 Rule IDs (R-…) refer to [docs/domain.md](docs/domain.md).
 
-Time box: 2.5 h, started 2026-12-17 23:00 (+07).
+Time box: 2.5 h, started 2026-12-17 23:00 (+07), finished 2026-12-18 01:11.
 
 **Pinned "now": Thursday 2026-03-05 17:00 +07.** Inside the export's week, just after Friday's 16:00 cut-off: any change to Friday is a change after the tutor was told, and Friday is the day T1 already has 6 bookings. The app reads this from config, never from the real clock.
 
@@ -73,7 +73,7 @@ Mentioned, but not where the pain is: telling the next family that a slot opened
 
 ### What I leave broken
 - Tutors are still told by WhatsApp. Changes are recorded, but nothing delivers them, so pain 2 is only half solved.
-- The owner still has no "today" screen.
+- The owner still has no "today" board. The front desk gets a page for this feature only (see "Front-desk page" below): a day view to pick what to change, not an overview.
 - No fees are calculated; a cancellation records who cancelled and when, which is what fees will need.
 - Nobody is told when a slot opens.
 - No login: a change records who made it as a name, not an account.
@@ -136,3 +136,38 @@ Every write carries `actor` (a name; there is no login). A rule break returns `4
 **Rejected endpoint: `PATCH /bookings/{id}`.** A generic edit hides intent. Moving and cancelling follow different rules and must show as different changes; a patch that changes the time and the status at once can't be recorded honestly. `DELETE` is rejected for the same reason: deleting erases what the tutor was told.
 
 **Rejected suggestion: event sourcing.** Full audit sounds like an event store, but the owner's rule is about overlaps across rooms, tutors and students. In a table, Postgres enforces that atomically; with events, the check moves into code and must handle concurrency by hand. The append-only change log gives the audit trail this centre needs.
+
+### Front-desk page
+A JSON API proves the rules to a developer, not to the owner or Mai. So the feature gets one page, served by the API (React + Vite, built into the same image): a day view by room, a booking form, move and cancel, a booking's history, and the seed's "needs a decision" list. A refusal shows the rule in plain words and the booking it clashes with. It adds no capability the API doesn't have.
+
+## 4. Reflection
+
+### With another week
+1. **The tutor's day.** A per-tutor link showing their schedule and "changed since you were told", read straight from `booking_change`. This finishes the receptionist's "worst part", which today is only half solved.
+2. **Resolving queued rows.** Let a person choose between L033 and L034 in the page, recorded like any other change.
+3. **The owner's answers.** Q1–Q3 decide R-PAIR, how R-LOAD counts a pair, and what "told" means. Each is a small change because the rule lives in one place.
+4. **Who changed it.** Accounts instead of a typed name, before more than one person edits.
+5. **Fees.** Cancellations already record who cancelled and whether it was late; billing can read that.
+
+### What I know is weak
+- **Booking ids can skip numbers.** A refused booking still consumes a value from the sequence (Postgres sequences are not transactional), so the next good booking may be L036, not L035. Nothing is lost or duplicated; a gap-free counter would serialise every write, which isn't worth it.
+- **R-LOAD, R-OPEN and R-PAIR live only in code.** A row inserted with raw SQL skips them. The overlaps can't be skipped; these can.
+- **"Told" is assumed to be the 16:00 cut-off** (Q3). Nothing records when a tutor was actually sent their day.
+- **Legacy rows are frozen.** They are exempt from the constraints and cannot be corrected through the API.
+- **The page has no automated tests**, only type-checking and lint. The rules it shows are tested in the API.
+- **Out of scope, still manual:** adding students, changing a booking's tutor, recording a no-show.
+
+### Where the AI assistant helped
+I used Claude Code throughout, with roles set up in this repo (`docs/ai-workflow.md`):
+- **Reading.** The brief's PDF text layer was scrambled, so the assistant read the rendered pages. It also checked all 34 rows against every rule with a script; that is where L032's missing Sunday row and the L033/L034 live clash came from.
+- **Review.** An independent reviewer agent, with a fresh context, critiqued phases 1–2. It caught three real problems: "import as-is" contradicted "an exam pair is one lesson", no date was pinned, and the violation report was not "free" once the database refuses clashes.
+- **Code.** An implementer agent wrote each planned task from a brief. Before every commit, the main session read the diff and ran `make check`. For example, it confirmed that a move refused by R-LOAD rolls back the old lesson's cancellation, and that a test proves it.
+- **The decisions were mine:** which feature, the exam-pair reading, how history is loaded, the stack, and adding the page.
+
+### A suggestion I threw away
+The assistant first proposed flagging **every** imported row as legacy and exempting it from the overlap constraints. It is simple, and the export loads cleanly. I rejected it because the future rows (6–10 March) would then sit in the live schedule unguarded: a new booking could clash with them and the database would let it through. That is exactly "if the system allows it, the system is broken". Splitting on the pinned now keeps the history as it was and still guards every future slot. It cost one table (`import_issue`) and about twenty minutes.
+
+I also turned down two other suggestions:
+- **Event sourcing** (see section 3).
+- **Dropping the UI.** The assistant suggested it to save time. I kept a page, because the owner should be able to try the rule, not read JSON.
+
