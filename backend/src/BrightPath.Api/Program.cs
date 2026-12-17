@@ -1,3 +1,4 @@
+using BrightPath.Api.Bookings;
 using BrightPath.Api.Clock;
 using BrightPath.Api.Database;
 using BrightPath.Api.Seed;
@@ -11,6 +12,7 @@ builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
 builder.Services.AddSingleton<TimeProvider>(PinnedTimeProvider.FromConfiguration(builder.Configuration));
 builder.Services.AddSingleton<DatabaseInitializer>();
 builder.Services.AddSingleton<SeedLoader>();
+builder.Services.AddSingleton<BookingService>();
 
 var app = builder.Build();
 
@@ -44,6 +46,8 @@ app.MapGet("/health", async (NpgsqlDataSource db) =>
     await cmd.ExecuteScalarAsync();
     return Results.Ok(new { status = "ok" });
 });
+
+app.MapBookingEndpoints();
 
 app.Run();
 
