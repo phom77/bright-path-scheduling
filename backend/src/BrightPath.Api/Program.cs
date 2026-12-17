@@ -47,7 +47,11 @@ app.MapGet("/health", async (NpgsqlDataSource db) =>
     return Results.Ok(new { status = "ok" });
 });
 
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.MapBookingEndpoints();
+app.MapLookupEndpoints();
 
 app.Run();
 
