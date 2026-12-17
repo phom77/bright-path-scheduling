@@ -20,5 +20,22 @@ public static class BookingEndpoints
             if (result.Conflict is { } conflict) return Results.Json(conflict, statusCode: StatusCodes.Status409Conflict);
             return Results.Created($"/bookings/{result.Booking!.Id}", result.Booking);
         });
+
+        app.MapPost("/bookings/{id}/move", async (string id, MoveBookingRequest req, BookingService svc) =>
+            ToResult(await svc.MoveAsync(id, req)));
+
+        app.MapPost("/bookings/{id}/cancel", async (string id, CancelBookingRequest req, BookingService svc) =>
+            ToResult(await svc.CancelAsync(id, req)));
+
+        app.MapGet("/bookings/{id}/changes", async (string id, BookingService svc) =>
+            await svc.ListChangesAsync(id) is { } changes ? Results.Ok(changes) : Results.NotFound());
+    }
+
+    private static IResult ToResult<T>(ChangeResult<T> result) where T : class
+    {
+        if (result.IsNotFound) return Results.NotFound();
+        if (result.Error is { } error) return Results.BadRequest(new { error });
+        if (result.Conflict is { } conflict) return Results.Json(conflict, statusCode: StatusCodes.Status409Conflict);
+        return Results.Json(result.Value, statusCode: StatusCodes.Status200OK);
     }
 }
