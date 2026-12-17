@@ -1,0 +1,6 @@
+**/bin/
+**/obj/
+.cache/
+.git/
+FDE Test/
+user-level/

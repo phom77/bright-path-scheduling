@@ -1,17 +1,24 @@
-# One entry point for humans, CI, git hooks and Claude. Replace the TODO commands per project.
-.PHONY: setup lint test check run
+# One entry point for humans, CI, git hooks and Claude. Everything runs in Docker; no local .NET needed.
+.PHONY: setup lint test check run down
 
-setup:            ## install git hooks + dependencies
+COMPOSE := HOST_UID=$(shell id -u) HOST_GID=$(shell id -g) docker compose
+SDK     := $(COMPOSE) run --rm sdk
+SLN     := backend/BrightPath.slnx
+
+setup:            ## install git hooks + restore dependencies
 	git config core.hooksPath .githooks
-	@echo "TODO: install dependencies (npm ci / uv sync / go mod download)"
+	$(COMPOSE) run --rm --no-deps sdk dotnet restore $(SLN)
 
-lint:             ## static checks
-	@echo "TODO: lint (eslint . / ruff check . / go vet ./...)"
+lint:             ## formatting and analyzers
+	$(COMPOSE) run --rm --no-deps sdk dotnet format $(SLN) --verify-no-changes
 
-test:             ## fast tests
-	@echo "TODO: test (npm test / pytest -q / go test ./...)"
+test:             ## tests against a throwaway Postgres (db-test)
+	$(SDK) dotnet test $(SLN)
 
 check: lint test  ## what pre-commit and CI run
 
-run:              ## start the app locally
-	@echo "TODO: run"
+run:              ## start db + api on http://localhost:8080
+	$(COMPOSE) up --build
+
+down:             ## stop everything, including the dev services
+	$(COMPOSE) --profile dev down

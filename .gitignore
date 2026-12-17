@@ -5,6 +5,9 @@
 .claude/state/
 node_modules/
 __pycache__/
+bin/
+obj/
+.cache/
 .venv/
 /dist/
 /build/

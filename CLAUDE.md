@@ -1,19 +1,24 @@
-# <Project name>
+# Bright Path scheduling
 
-<One sentence: what this is and who uses it.>
+Internal tool for Bright Path Learning Centre's front desk: book, move and cancel lessons without double bookings, keeping every change. Business context: `docs/domain.md`; decisions: `DECISIONS.md`.
 
 ## Commands
-- `make setup`: install git hooks + dependencies (run once after cloning)
-- `make check`: lint + tests; must pass before every commit (the pre-commit hook runs it)
-- `make run`: start locally
+Everything runs in Docker; there is no local .NET SDK. Use `make`, not `dotnet` directly.
+- `make setup`: install git hooks + restore dependencies (run once after cloning)
+- `make check`: `dotnet format --verify-no-changes` + `dotnet test` against a throwaway Postgres; must pass before every commit (the pre-commit hook runs it)
+- `make run`: `docker compose up` (db + api on http://localhost:8080)
+- `make down`: stop everything, including the dev services
 
 ## Stack & layout
-- <language / framework / database>
-- `src/`: <…> · `tests/`: <…> · `docs/plans/`: one plan per feature
+- C# / .NET 10 minimal API, Dapper + Npgsql, PostgreSQL 17, xUnit; Docker Compose
+- `backend/src/BrightPath.Api/`: the API · `backend/tests/BrightPath.Api.Tests/`: tests (in-process API against the `db-test` Postgres) · `data/seed/`: the export · `docs/plans/`: one plan per feature
 
 ## Project facts Claude must respect
-- <e.g. "today" is pinned to YYYY-MM-DD; never use the real clock>
-- <e.g. data/seed/ is the raw export: never edit it; report bad rows instead of fixing them>
+- "Now" is pinned to 2026-03-05 17:00 +07 via config (`Clock__Now`); never use the real clock (`DateTime.Now`, `NOW()`).
+- `data/seed/` is the raw export: never edit it; report rows that break the rules instead of fixing them.
+- Rules that must never be broken live in the database (constraints); rules that need the clock or a count live in code. See DECISIONS.md, "Which rules live where".
+- Rule IDs (R-ROOM, R-LOAD, R-OPEN, R-CANCEL, R-CUTOFF) come from `docs/domain.md`; cite them in code, errors and test names.
+- Code, comments, docs and commit messages in English.
 
 ## How we work
 - Roles: the main session (Opus) discusses with me, plans, briefs, reviews and commits. The `implementer` subagent (Sonnet) writes one task at a time. The `reviewer` subagent (Opus, fresh context) reviews before I push.

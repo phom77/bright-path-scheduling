@@ -1,12 +1,17 @@
-# <Project name>
+# Bright Path scheduling
 
-<What it does, in one or two sentences.>
+Internal tool for a tutoring centre's front desk: book, move and cancel lessons through one path that refuses double bookings, and keep every change visible instead of overwriting it.
+
+- Why it looks like this: [DECISIONS.md](DECISIONS.md)
+- The business and its rules: [docs/domain.md](docs/domain.md)
 
 ## Run it
+Needs Docker only (no local .NET).
 ```sh
 make setup   # git hooks + dependencies
-make check   # lint + tests
-make run
+make check   # lint + tests (against a throwaway Postgres)
+make run     # db + api on http://localhost:8080
+make down    # stop everything
 ```
 
 ## Docs

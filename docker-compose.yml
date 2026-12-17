@@ -1,0 +1,55 @@
+name: brightpath
+
+x-postgres: &postgres
+  image: postgres:17-alpine
+  environment:
+    POSTGRES_USER: brightpath
+    POSTGRES_PASSWORD: brightpath
+    POSTGRES_DB: brightpath
+  healthcheck:
+    test: ["CMD", "pg_isready", "-U", "brightpath"]
+    interval: 2s
+    timeout: 3s
+    retries: 15
+
+services:
+  # `docker compose up` starts the app: db + api.
+  db:
+    <<: *postgres
+    ports: ["5433:5432"]
+    volumes: [db-data:/var/lib/postgresql/data]
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      ConnectionStrings__Db: Host=db;Database=brightpath;Username=brightpath;Password=brightpath
+    ports: ["8080:8080"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  # Dev tooling, only started by `make` (profile "dev"): a throwaway test database and the .NET SDK.
+  db-test:
+    <<: *postgres
+    profiles: [dev]
+    tmpfs: [/var/lib/postgresql/data]
+
+  sdk:
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    profiles: [dev]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /src
+    volumes: [".:/src:z"]
+    environment:
+      HOME: /tmp/home
+      DOTNET_CLI_HOME: /tmp/home
+      NUGET_PACKAGES: /src/.cache/nuget
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      ConnectionStrings__TestDb: Host=db-test;Database=brightpath;Username=brightpath;Password=brightpath
+    depends_on:
+      db-test: { condition: service_healthy }
+
+volumes:
+  db-data:
