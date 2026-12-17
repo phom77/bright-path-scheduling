@@ -2,7 +2,7 @@
 
 Rule IDs (R-…) refer to [docs/domain.md](docs/domain.md).
 
-Time box: 2.5 h, started 2026-12-17 23:00 (+07), finished 2026-12-18 01:11.
+Time box: 2.5 h, started 2026-12-17 23:00 (+07), finished 2026-12-18 01:11. After the time box, with no behaviour change: the backend was split into Clean Architecture projects, the UI layout was fixed, and a schema diagram was added (`docs/schema.md`).
 
 **Pinned "now": Thursday 2026-03-05 17:00 +07.** Inside the export's week, just after Friday's 16:00 cut-off: any change to Friday is a change after the tutor was told, and Friday is the day T1 already has 6 bookings. The app reads this from config, never from the real clock.
 

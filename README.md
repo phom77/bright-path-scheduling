@@ -68,7 +68,12 @@ curl -s localhost:8080/bookings/<id>/changes   # booked → moved, before/after 
 A refusal is `409 {"rule", "message", "conflictsWith"}`; the rule ids are in [docs/domain.md](docs/domain.md).
 
 ## Layout
-- `backend/src/BrightPath.Api/`: `Database/schema.sql` (the hard rules as constraints), `Seed/` (export loader and report), `Bookings/` (rules that need the clock or a count, endpoints)
-- `backend/tests/`: API and database tests against a real Postgres
-- `frontend/`: the front-desk page (React + Vite), built into the API image
+Clean Architecture, dependencies point inward: Api → Application → Domain; Infrastructure → Application.
+- `backend/src/BrightPath.Domain/`: pure rules (R-OPEN, R-CUTOFF, R-CANCEL, limits) and rule ids; no dependencies
+- `backend/src/BrightPath.Application/`: use cases (book, move, cancel, seed import) and the ports they need
+- `backend/src/BrightPath.Infrastructure/`: Postgres (Dapper, `Persistence/schema.sql`), the pinned clock, the CSV reader
+- `backend/src/BrightPath.Api/`: composition root and HTTP endpoints; serves the front-desk page
+- `backend/tests/`: domain unit tests and API/database tests against a real Postgres
+- `frontend/src/`: `api/` (typed client), `features/` (schedule, booking, history, import issues), `shared/`
+- `docs/schema.md`: the database schema as a diagram, with what each constraint enforces
 - `docs/plans/`: what was planned and why · `docs/ai-workflow.md`: how AI was used, and its guard rails
