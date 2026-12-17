@@ -28,6 +28,7 @@ Rule IDs are referenced from DECISIONS.md, code and tests.
 | R-CANCEL | A family may cancel free of charge up to 4 hours before the start. Inside that window the lesson is charged in full and the tutor is still paid. Cancelling frees the room and the slot. A no-show (student just doesn't arrive) frees neither. |
 | R-CUTOFF | Tomorrow's schedule is final at 16:00 today. Changes after the cut-off still happen, but must be visible as changes, never quietly overwriting what the tutor was already told. |
 | R-ROOM | Six rooms. A room holds one lesson at a time, whoever teaches in it. A tutor can be in only one room at a time. |
+| R-STUDENT | A student can be in only one lesson at a time. The owner's absolute rule: "if the system allows it, the system is broken." (From the owner, not the brief's rules table.) |
 
 ## Seed data
 `data/seed/` holds an export of the real spreadsheet (one week, March 2026), anonymised and tidied so that it loads cleanly. It records what the centre actually ran, which does not always follow the rules above. See `data/seed/README.txt` for the format.
