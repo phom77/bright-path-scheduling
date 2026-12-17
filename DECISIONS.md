@@ -77,3 +77,62 @@ Mentioned, but not where the pain is: telling the next family that a slot opened
 - No fees are calculated; a cancellation records who cancelled and when, which is what fees will need.
 - Nobody is told when a slot opens.
 - No login: a change records who made it as a name, not an account.
+
+## 3. Design
+
+### Data model (the part this feature needs)
+| Table | Holds | Enforced by the database |
+|---|---|---|
+| `tutor`, `room`, `student` | Reference data. Students are keyed by name, as in the export. | — |
+| `lesson` | One tutor in one room for one time range. An exam pair is one lesson. | No two active lessons overlap in a room or for a tutor (R-ROOM): `EXCLUDE USING gist`. Length is 60 or 90 minutes. |
+| `booking` | One student in one lesson. Imported rows keep their L-id. Carries the lesson's start and end through a composite foreign key with `ON UPDATE CASCADE`, so they can't drift. | **No student in two places at once**: `EXCLUDE` on student and time, for every booking that isn't cancelled (a no-show still holds the slot). A student appears once per lesson. |
+| `booking_change` | Every change: booking, kind (`booked`, `moved`, `cancelled`), when, who, state before and after, reason, and whether it happened after the cut-off. | Append-only: a trigger rejects `UPDATE` and `DELETE`. |
+| `import_issue` | Export rows that break a rule: row, rule, detail, and whether it was loaded. | — |
+
+The overlap constraints skip rows flagged `legacy` (see below) and cancelled ones: cancelling frees the room and the slot (R-CANCEL).
+
+### Representing a booking cancelled or moved after the tutor was told
+- Nothing is overwritten silently. The `booking` and `lesson` rows hold the current state; each change also writes a `booking_change` row with before and after, in the same transaction.
+- A cancelled booking stays, with status `cancelled`, `cancelled_at`, who cancelled (`family` or `centre`), and whether it was late (R-CANCEL). If it was the lesson's last student, the lesson is cancelled too, which frees the room.
+- A move changes the lesson's time or room (or moves the student to a new lesson, if they were half of a pair). The change row keeps the old time and room.
+- "After the tutor was told" means after 16:00 on the day before the lesson (R-CUTOFF; pending Q3). It is checked for both the old and the new date and stored on the change row, so a tutor's day can later show exactly what changed since they were told.
+
+### Loading the export
+Standard data migration: check every row against the rules, load what is sound, queue the rest for a person, report the counts. Never fix a row, and never loosen the live constraints for old data. The pinned now splits the rows.
+
+| Rows | Treatment | In the export |
+|---|---|---|
+| Past (before now) | Loaded as-is, flagged `legacy`, so the overlap constraints skip them. Violations are reported. They happened: tutors were paid, families charged. | L007/L008, L009/L010, L017 |
+| Future, clashing (room, tutor or student) | **Not loaded.** Every row in the clash goes to `import_issue`. Loading whichever comes first would be the tool guessing. | L033/L034 |
+| Future, breaking a rule checked in code (R-LOAD, R-OPEN) | Loaded, with a warning. A lesson promised to a family must not vanish because of an import. | L027 (T1's 7th on Fri, ends 21:30), L032 (Monday) |
+| Future, clean | Loaded normally; every constraint applies to them. | the rest |
+
+The seed prints the report: rows in = loaded + queued, then each issue with its rule.
+
+### Which rules live where
+- **Database: what must never be possible, whatever code runs.** Room, tutor and student overlaps, lesson length, a student once per lesson, the append-only change log. Concurrent requests can't slip past an exclusion constraint.
+- **Code: what needs the clock, the calendar or a count.**
+  - R-LOAD: at most 6 lessons per tutor per local day. It counts lessons, not students (pending Q1). It locks the tutor's row while checking, so two requests can't both take the 6th place.
+  - R-OPEN: Tuesday to Sunday, 09:00–21:00.
+  - At most 2 students in a lesson.
+  - No changes to lessons that have already started.
+  - R-CUTOFF and R-CANCEL are recorded, not refused: changes after the cut-off still happen, they just have to show.
+- A constraint can't read "now", and these rules give clearer errors and simpler tests in code.
+
+### Time
+"Now" comes from config (`Clock__Now=2026-03-05T17:00:00+07:00`), injected as a clock, never `DateTime.Now`. Times are stored as `timestamptz`; "a day" means a local day in Asia/Ho_Chi_Minh.
+
+### API
+| Endpoint | Does |
+|---|---|
+| `POST /bookings` | Book a student with a tutor, a room and a start. Joins an existing lesson with the same tutor, room and time if it has room for a second student (an exam pair); otherwise creates a lesson. |
+| `POST /bookings/{id}/move` | New start and/or room. |
+| `POST /bookings/{id}/cancel` | Who cancelled (`family` or `centre`) and why. |
+| `GET /bookings?date=YYYY-MM-DD` | The day's bookings, to check the result. |
+| `GET /bookings/{id}/changes` | The booking's change history. |
+
+Every write carries `actor` (a name; there is no login). A rule break returns `409` with the rule and what it clashes with, e.g. `{"rule": "R-ROOM", "conflictsWith": ["L024"]}`.
+
+**Rejected endpoint: `PATCH /bookings/{id}`.** A generic edit hides intent. Moving and cancelling follow different rules and must show as different changes; a patch that changes the time and the status at once can't be recorded honestly. `DELETE` is rejected for the same reason: deleting erases what the tutor was told.
+
+**Rejected suggestion: event sourcing.** Full audit sounds like an event store, but the owner's rule is about overlaps across rooms, tutors and students. In a table, Postgres enforces that atomically; with events, the check moves into code and must handle concurrency by hand. The append-only change log gives the audit trail this centre needs.
